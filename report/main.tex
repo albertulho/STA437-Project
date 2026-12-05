@@ -1,0 +1,53 @@
+\documentclass[12pt]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{enumitem}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{amsmath}
+\setstretch{1.5}
+\renewcommand{\thesection}{\arabic{section}}
+
+
+
+\begin{document}
+
+
+\title{STA437 Final Project Report}
+\author{Albert Ho}
+
+
+\maketitle
+\begin{abstract}
+This study examines flight delays and airport-level change across two two-week
+periods, January 2017 and January 2022. First, ordinary least-squares models
+test whether the available flight attributes can explain arrival-delay
+variation. Even the strongest specification explains only 6.85\% of
+in-sample variation, indicating that these linear models do not adequately
+explain individual delays. Second, a pooled principal component analysis
+(PCA) compares operational and network characteristics for 50 airports in a
+shared coordinate system. The airport profiles show greater average traffic
+and connectivity, less concentrated routes, and lower average arrival delays
+in the 2022 sample, although changes vary across airports. Because the data
+cover only two short periods, these comparisons are descriptive and do not
+establish long-term trends or causal effects.
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/exploratory}
+\input{sections/modeling}
+\input{sections/pca}
+
+\clearpage
+\input{sections/conclusion}
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

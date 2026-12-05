@@ -1,0 +1,81 @@
+\section{Introduction}
+This study examines U.S. air travel at two levels using data from January
+2017 and January 2022. Ordinary least-squares regression analyzes
+flight-level arrival delays, while a pooled principal component analysis
+(PCA) summarizes airport-level features in a shared coordinate system.
+These complementary methods provide a focused look at the limits of the
+available delay data and the differences in airport profiles across the
+two periods.
+
+The regression results show that the available predictors have limited
+explanatory power for individual arrival delays. PCA offers a descriptive
+comparison of airport profiles across the two years. Since the dataset covers
+only two two-week periods, the differences should not be interpreted as
+long-term trends or causal effects.
+
+\subsection{Dataset}
+
+The dataset provided is a time series consisting of daily airline traffic–flow information in the United States.
+The data spans two Monday–Sunday weeks in each year: January 9–22, 2017 and January
+10–23, 2022. The same 50 busiest origin airports, selected by combined recorded departures
+in these windows, appear in both years. All departures from those origins are retained, including
+destinations outside this top 50.
+
+The data itself contains $n = 354,293$, one scheduled flight per row: $166,360$ in 2017 and $187,933$ in 2022.
+The eight provided features are described in Table~\ref{tab:variables}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Descriptions of the variables in \texttt{air\_travel.csv}.}
+\label{tab:variables}
+\begin{tabularx}{\textwidth}{
+  >{\raggedright\arraybackslash}p{0.22\textwidth}
+  >{\raggedright\arraybackslash}X
+}
+\toprule
+\textbf{Variable} & \textbf{Description and role in the analysis} \\
+\midrule
+\texttt{Year} &
+Categorical year identifier: 2017 or 2022. \\
+\addlinespace
+\texttt{FlightDate} &
+Scheduled date in \texttt{YYYY-MM-DD} format; used to derive day and study week. \\
+\addlinespace
+\texttt{Reporting\_Airline} &
+Categorical code for the airline reporting the flight. \\
+\addlinespace
+\texttt{Origin} &
+Categorical three-letter code for the departure airport. \\
+\addlinespace
+\texttt{Dest} &
+Categorical three-letter code for the destination airport. \\
+\addlinespace
+\texttt{CRSElapsedTime} &
+Numeric scheduled gate-to-gate duration in minutes; 1 missing value. \\
+\addlinespace
+\texttt{ArrDelay} &
+Signed numeric arrival delay in minutes: positive means late, negative means early;
+10,277 missing values. \\
+\addlinespace
+\texttt{FlightStatus} &
+Categorical flight outcome: \texttt{Completed}, \texttt{Diverted}, or a cancelled category
+(weather, carrier, NAS, or security). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\subsection{Research Questions}
+The analysis is guided by two specific questions:
+\begin{enumerate}
+    \item How much variation in completed-flight arrival delays can the tested linear model explain?
+    \item How did airport traffic, connectivity, route structure, carrier diversity, route duration, and arrival-delay profiles compare between the 2017 and 2022 samples?
+\end{enumerate}
+
+The regression analysis uses completed flights with observed values for the
+variables in each model. The PCA compares airport-level summaries for the
+same 50 airports across both years. Cancelled and incomplete flights are not
+included in the arrival-delay regression because they do not have a
+documented arrival delay.
+

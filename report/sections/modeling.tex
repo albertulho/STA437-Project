@@ -1,0 +1,116 @@
+\section{Modeling Arrival Delay}
+
+This section tests whether the provided flight attributes, together with engineered
+route and date features, can explain variation in arrival delay. We fit ordinary
+least-squares (OLS) regressions to completed 2017 flights with nonmissing values
+for the variables used in the models. The shared complete-case sample contains
+163{,}294 flights. All reported $R^2$ and RMSE values are in-sample; they describe
+fit to these observations and should not be interpreted as out-of-sample
+predictive performance.
+
+\subsection{Baseline models}
+
+We begin with scheduled elapsed time (CRS), categorical origin and destination
+airport effects, and reporting-airline effects.
+\footnote{All categorical variables use one-hot encoding with the first category
+omitted to avoid perfect multicollinearity.}
+ Airport identity is a useful
+baseline: its model has $R^2=0.0254$, compared with $R^2=0.0028$ for scheduled
+elapsed time alone. Adding CRS and carrier effects improves fit incrementally,
+but the full model explains only about 3.3\% of the in-sample variation in
+arrival delay (Table~\ref{tab:arrival-delay-baseline}).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Baseline OLS models of 2017 arrival delay. Models use the same
+163{,}294 complete-case flights.}
+\label{tab:arrival-delay-baseline}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Predictors} & \textbf{$R^2$} & \textbf{RMSE (min)} \\
+\midrule
+CRS elapsed time & 0.0028 & 46.41 \\
+Origin and destination airports & 0.0254 & 45.92 \\
+Airports and CRS & 0.0285 & 45.85 \\
+Airports and reporting airline & 0.0306 & 45.80 \\
+Airports, reporting airline, and CRS & 0.0326 & 45.75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Engineering route features}
+
+To represent route geography, we joined airport coordinates to each flight and
+calculated great-circle (haversine) distance between its endpoints. We compared
+these terms with two-dimensional metric multidimensional-scaling (MDS)
+coordinates, which embed airports using their pairwise great-circle distances.
+The arrival-delay regressions included CRS and carrier effects. Combining route
+distance with endpoint coordinates gave $R^2=0.0175$; the analogous MDS model
+gave $R^2=0.0179$. These spatial encodings provide some signal, but they do not
+outperform the baseline with categorical airport effects. In particular, the
+coordinate-based specifications replace airport identities with a compact
+numeric representation, so their fit is not directly equivalent to adding
+categorical airport indicators.
+
+We next tested whether route distance could separate the expected scheduled
+duration of a flight from deviations in scheduling. For the 163{,}294
+complete-case 2017 flights, the distance-only linear model is
+\[
+\widehat{\text{CRS}}_f
+=42.9948+0.076574\,\text{HaversineDistanceKm}_f,
+\qquad R^2=0.9558.
+\]
+Models using endpoint or MDS coordinates had $R^2=0.0401$ and $0.0472$,
+respectively. We took the residual
+from each CRS regression (observed CRS minus route-based fitted CRS) and used
+that residual in place of CRS in the full categorical arrival-delay model.
+Distance-based residualization raised $R^2$ only slightly, from 0.0326 to
+0.0338. Thus, distance is strongly associated with scheduled flight duration,
+but the portion of scheduled duration not explained by distance contributes
+little additional explanation of arrival delay in this linear model.
+
+\subsection{Date effects and overall fit}
+
+Finally, adding flight-date indicators to the distance-residual model increased
+$R^2$ to 0.0685 and reduced RMSE from 45.73 to 44.90 minutes
+(Table~\ref{tab:arrival-delay-engineered}). This is a promising indication that
+flights on different sample dates share systematic delay shifts.
+This is consistent with Figure \ref{fig:daily-arrival-delay-boxplots} 
+which showed that some days
+
+However, the
+date-adjusted model still leaves more than 93\% of the in-sample variation
+unexplained. Moreover, these date effects are estimated from a short two-week
+window and have not been tested on held-out dates.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Selected engineered-feature OLS models of 2017 arrival delay.
+All specifications use 163{,}294 flights.}
+\label{tab:arrival-delay-engineered}
+\begin{tabular}{p{0.68\textwidth}rr}
+\toprule
+\textbf{Specification} & \textbf{$R^2$ $\uparrow$} & \textbf{RMSE $\downarrow$} \\
+\midrule
+Coordinates, CRS, and carrier & 0.0150 & 46.12 \\
+Coordinates, distance, CRS, and carrier & 0.0175 & 46.07 \\
+MDS coordinates, distance, CRS, and carrier & 0.0179 & 46.05 \\
+Airport and carrier effects with coordinate-based CRS residual & 0.0326 & 45.75 \\
+Airport and carrier effects with distance-based CRS residual & 0.0338 & 45.73 \\
+Airport and carrier effects with MDS-based CRS residual & 0.0326 & 45.75 \\
+\textit{Distance-based CRS residual and date effects, with airport and carrier effects}
+& \textit{0.0685} & \textit{44.90} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Overall, feature engineering reveals interpretable associations—especially
+between route distance and scheduled duration, and between date and average
+delay—but does not produce a sufficiently explanatory model of individual
+arrival delays. The modest in-sample $R^2$ values make a whole-sample linear fit
+inadequate as a useful predictive model on its own. Additional operational
+information, such as weather, congestion, and airline-specific conditions, and
+evaluation on unseen flights or dates would be needed to assess and improve
+predictive usefulness.

@@ -1,0 +1,50 @@
+\section{Data Exploratory Analysis}
+We first partition the dataset by the 2017 and 2022 periods. Table~\ref{tab:flight-completion}
+summarizes the total number of flights, the number of completed flights, and the percentage
+of flights completed in each period. Table~\ref{tab:flight-completion} shows that both periods
+have a high percentage of completed flights,
+
+\begin{table}[htbp]
+\centering
+\caption{Flight completion by 2-week period.}
+\label{tab:flight-completion}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Year} & \textbf{Total flights} & \textbf{Completed flights} & \textbf{Completed (\%)} \\
+\midrule
+2017 & 166{,}359 & 163{,}294 & 98.16 \\
+2022 & 187{,}933 & 180{,}722 & 96.16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:arrival-delay-distribution} compares completed-flight arrival delays in 2017 and 2022.
+The middle 50\% of delays spans $-15$ to 11 minutes in 2017 and $-18$ to 2 minutes in 2022,
+indicating that the 2022 distribution is shifted toward earlier arrivals. Both distributions have
+long right tails. Using 1.5-IQR fences, 13{,}829 flights (8.47\%) in 2017 and
+14{,}748 (8.16\%) in 2022 are outliers; most are late outliers (13{,}573 and 14{,}036,
+respectively), while 256 and 712 are unusually early.
+
+The day-by-day boxplots in Figure~\ref{fig:daily-arrival-delay-boxplots} show that 2017
+arrival delays generally vary more widely, with higher positive values, while 2022 medians are
+often more negative. Viewing the mean arrival delay heatmaps by destination airport in Figure~\ref{fig:destination-arrival-delay-heatmaps}
+show mean delay for each airport and sample date: 2017 has more positive airport-date averages,
+especially late in the sample, whereas 2022 is mostly near zero or negative with a few localized
+positive spikes. While averages summarize airport-date groups and do not show the variability
+among individual flights.
+
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{plots/daily_arrival_delay_boxplots.png}
+\captionof{figure}{Daily arrival-delay distributions and 1.5-IQR outliers by sample day.}
+\label{fig:daily-arrival-delay-boxplots}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{plots/destination_arrival_delay_heatmaps.png}
+\captionof{figure}{Mean arrival delay by destination airport and sample date. Both panels share
+the same color scale.}
+\label{fig:destination-arrival-delay-heatmaps}
+\end{minipage}
+\par

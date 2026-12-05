@@ -1,0 +1,326 @@
+\section{Airport-Level Principal Component Analysis}
+
+\subsection{Motivation and airport features}
+
+The preceding analyses offer useful but limited descriptions of airport
+performance. The arrival-delay regressions explain only a modest share of
+flight-level variation, while the flight-level analyses do not summarize how
+airport operations differ or change over time. We therefore use principal
+component analysis (PCA) as a descriptive,
+lower-dimensional summary of airport characteristics. PCA is not intended to
+replace the delay models or to predict delays; it helps identify which
+airport-level features vary together and makes changes between the two sample
+periods easier to inspect.
+
+We construct one row for each of the 50 airports in both 2017 and 2022, giving
+100 airport-year observations. The seven features represent three related
+aspects of an airport:
+\begin{itemize}
+    \item \textit{Size:} \texttt{Traffic} is the natural logarithm of one plus
+    the number of flights departing from or arriving at the airport. The
+    logarithm reduces the strong right skew in airport traffic.
+    \item \textit{Connectivity and concentration:} \texttt{Connectivity} is
+    the number of distinct airports connected by direct flights;
+    \texttt{Route\_HHI} is the sum of squared shares of the airport's
+    flights by connected airport, with larger values indicating that traffic
+    is concentrated on fewer routes; and \texttt{Carrier\_Diversity} is the
+    Shannon entropy of the airline distribution, with larger values indicating
+    a more diverse carrier mix.
+    \item \textit{Route distance:}
+    \texttt{Mean\_Predicted\_Route\_CRS} is the average predicted scheduled
+    duration across distinct direct connections.
+    \item \textit{Arrival-delay reliability:} \texttt{Avg\_ArrDelay} and
+    \texttt{SD\_ArrDelay} are the mean and sample standard deviation of
+    arrival delays for flights arriving at that airport. Missing delay
+    values are excluded only from these statistics. One distance-to-duration
+    model supplies predicted CRS values for both sample years.
+\end{itemize}
+
+Traffic, connectivity, route concentration, and carrier diversity use both
+arriving and departing flights. Feature 5 predicts scheduled duration once
+per distinct airport pair and then gives each connected airport equal weight
+in the airport-year summary; repeated flights on a route do not reweight its
+prediction. Arrival-delay features use arriving flights only, since a
+departure record does not measure the airport's arrival delay. The airport
+list defines the 50 observations of interest; the supplied flight file also
+contains endpoints outside that list, so flights involving a selected
+airport are retained even when the other endpoint is not one of the 50
+airports. The resulting feature matrix has 100 rows and seven numerical
+columns. All features are finite for every airport-year after excluding
+unavailable values from the relevant summaries.
+
+\subsection{Formal feature definitions}
+
+Let \(F_y\) be the set of flight records in year \(y\), where
+\(y\in\{2017,2022\}\). For each record \(f\), let \(o_f\) and \(d_f\) denote
+\texttt{Origin} and \texttt{Dest}; let \(T_f\) denote the observed
+\texttt{CRSElapsedTime}; let \(D_f\) denote \texttt{ArrDelay}; and let \(c_f\)
+denote the carrier. The carrier field in the supplied file is named
+\texttt{Reporting\_Airline}. Let \(H_f\) be the great-circle (haversine)
+distance, in kilometers, between the origin and destination coordinates.
+For airport \(i\), define its set of involving flight records and total
+traffic count as
+\[
+\mathcal{E}_{i,y}
+=\{f\in F_y:o_f=i\ \text{or}\ d_f=i\},
+\qquad
+N_{i,y}=|\mathcal{E}_{i,y}|.
+\]
+A flight record is counted once in \(\mathcal{E}_{i,y}\), whether it is an
+arrival or departure. For each such record, \(j_i(f)\) denotes its other
+endpoint: \(d_f\) when \(o_f=i\), and \(o_f\) when \(d_f=i\). The source data
+contains no self-routes, so every involving flight has exactly one other
+endpoint.
+
+\paragraph{1. Traffic.}
+Traffic is the natural logarithm of one plus the total number of involving
+flight records:
+\[
+\texttt{Traffic}_{i,y}=\ln(1+N_{i,y}).
+\]
+This is the \texttt{log1p} transformation and moderates the right skew in
+airport traffic counts.
+
+\paragraph{2. Connectivity.}
+Let \(\mathcal{N}_{i,y}\) be the set of distinct other endpoints observed in
+flights involving airport \(i\). Connectivity is the size of that set:
+\[
+\mathcal{N}_{i,y}
+=\{j:j\ne i,\ \exists f\in\mathcal{E}_{i,y}\text{ such that }j_i(f)=j\},
+\qquad
+\texttt{Connectivity}_{i,y}=|\mathcal{N}_{i,y}|.
+\]
+Arrivals and departures to the same airport \(j\) count as one connected
+airport, even if both directions have flights.
+
+\paragraph{3. Route concentration.}
+For each connected airport \(j\), let \(n_{ij,y}\) be the number of flights
+between \(i\) and \(j\), pooling both directions:
+\[
+n_{ij,y}
+=\sum_{f\in\mathcal{E}_{i,y}}\mathbf{1}\{j_i(f)=j\},
+\qquad
+p_{ij,y}=\frac{n_{ij,y}}{N_{i,y}}.
+\]
+The Herfindahl--Hirschman Index is the sum of squared route shares:
+\[
+\texttt{Route\_HHI}_{i,y}
+=\sum_{j\in\mathcal{N}_{i,y}}p_{ij,y}^{\,2}.
+\]
+It is larger when a greater share of an airport's involving flights uses only
+a few connected airports.
+
+\paragraph{4. Carrier diversity.}
+Let \(n_{ic,y}\) be the number of flights involving airport \(i\) operated by
+carrier \(c\), and let \(q_{ic,y}=n_{ic,y}/N_{i,y}\). Shannon entropy of the
+carrier distribution is
+\[
+\texttt{Carrier\_Diversity}_{i,y}
+=-\sum_c q_{ic,y}\ln(q_{ic,y}).
+\]
+The natural logarithm is used, so entropy is measured in nats; a zero-share
+term is defined as zero. Larger entropy indicates a more diverse mix of
+carriers.
+
+\paragraph{5. Mean predicted CRS duration across distinct routes.}
+The modeling section fits the distance-only scheduled-time regression to
+163{,}294 complete-case 2017 flights:
+\[
+\widehat{T}_f=\widehat{\beta}_0+\widehat{\beta}_1 H_f
+=42.9948+0.076574H_f,
+\qquad R^2=0.9558.
+\]
+Here, \(\widehat{T}_{ij}\) is the model-predicted
+\texttt{CRSElapsedTime} in minutes for the airport pair \(\{i,j\}\), and
+\(H_{ij}\) is its haversine distance in kilometers. Because distance is fixed
+for an airport pair and symmetric in direction, each distinct unordered pair
+is predicted only once; the same 2017-fitted coefficients are used in both
+years. For each airport-year, \(\mathcal{N}_{i,y}\) is the set of distinct
+other endpoints connected to \(i\) by at least one flight that year. Feature
+5 is the arithmetic mean of the predictions for those unique routes:
+\[
+\texttt{Mean\_Predicted\_Route\_CRS}_{i,y}
+=\frac{1}{|\mathcal{N}_{i,y}|}
+\sum_{j\in\mathcal{N}_{i,y}}
+\left(\widehat{\beta}_0+\widehat{\beta}_1H_{ij}\right).
+\]
+Each connected airport contributes once, regardless of how many flights
+operate on that route or in which direction. Thus this feature summarizes
+the distances of an airport's distinct observed connections, rather than
+the flight-weighted average or the raw average observed
+\texttt{CRSElapsedTime}.
+
+\paragraph{6. Mean arrival delay.}
+Only flights whose destination is airport \(i\) contribute to its arrival
+delay features. Let
+\[
+\mathcal{A}^{D}_{i,y}
+=\{f\in F_y:d_f=i,\ D_f\text{ is observed and finite}\},
+\qquad m_{i,y}=|\mathcal{A}^{D}_{i,y}|.
+\]
+The mean arrival delay, in minutes, is
+\[
+\texttt{Avg\_ArrDelay}_{i,y}
+=\frac{1}{m_{i,y}}\sum_{f\in\mathcal{A}^{D}_{i,y}}D_f.
+\]
+Positive values indicate late arrivals and negative values indicate early
+arrivals. Missing delays are omitted from this feature rather than treated as
+zero.
+
+\paragraph{7. Standard deviation of arrival delay.}
+Using the same \(m_{i,y}\) observed arrival delays and their mean
+\(\overline{D}_{i,y}=\texttt{Avg\_ArrDelay}_{i,y}\), the sample standard
+deviation, also in minutes, is
+\[
+\texttt{SD\_ArrDelay}_{i,y}
+=\sqrt{\frac{1}{m_{i,y}-1}
+\sum_{f\in\mathcal{A}^{D}_{i,y}}
+\left(D_f-\overline{D}_{i,y}\right)^2}.
+\]
+At least two observed arrivals are required for this sample standard
+deviation; airport-years with fewer observations are flagged as insufficient.
+The one missing observed \texttt{CRSElapsedTime} is excluded from fitting the
+2017 regression but does not prevent a distance-based prediction for that
+flight. Missing arrival delays are omitted from the arrival-delay summaries
+and, as required by the linear-model section's complete-case training data,
+from fitting the distance-to-CRS regression.
+
+\subsection{Pooled PCA and explained variance}
+
+We standardize each feature using its mean and sample standard deviation
+computed across all 100 airport-year observations, then fit a single PCA to the pooled
+matrix. Fitting separate PCAs by year would produce year-specific loading
+directions and score axes; even when component labels match, the coordinates
+would not necessarily refer to the same directions. A pooled fit and common
+standardization provide one coordinate system, allowing the 2017 and 2022
+scores to be compared directly. As usual, the signs of PCA axes are arbitrary,
+so interpretations below concern relative loading patterns rather than an
+intrinsic positive or negative direction.
+
+The scree curve declines sharply through PC3 and then begins to flatten.
+The maximum-distance-from-chord heuristic selects PC3, but PC2 is nearly tied
+under that criterion, so the elbow is ambiguous rather than definitive. We
+retain three components as the primary working choice: they explain 77.54\%
+of standardized feature variation, compared with 63.05\% for the first two
+and 90.90\% for the first four. Thus retaining PC3 adds meaningful variance
+over a two-component summary, while adding PC4 captures more variance at the
+cost of a less compact reduction. The first two components remain the
+projection used for visualization. Table~\ref{tab:pca-variance} reports all
+eigenvalues and variance shares.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Eigenvalues and explained variance for the pooled airport-level PCA.}
+\label{tab:pca-variance}
+\begin{tabular}{rrrr}
+\toprule
+\textbf{Component} & \textbf{Eigenvalue} &
+\textbf{Explained (\%)} & \textbf{Cumulative (\%)} \\
+\midrule
+PC1 & 2.8910 & 41.30 & 41.30 \\
+PC2 & 1.5222 & 21.75 & 63.05 \\
+PC3 & 1.0147 & 14.50 & 77.54 \\
+PC4 & 0.9349 & 13.36 & 90.90 \\
+PC5 & 0.4051 & 5.79 & 96.68 \\
+PC6 & 0.1551 & 2.22 & 98.90 \\
+PC7 & 0.0770 & 1.10 & 100.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{plots/pca_scree.png}
+\captionof{figure}{Scree plot; the heuristic selects PC3, although PC2 is nearly tied.}
+\label{fig:pca-scree}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{plots/pca_explained_variance.png}
+\captionof{figure}{Individual and cumulative explained variance.}
+\label{fig:pca-explained}
+\end{minipage}
+\end{figure}
+
+\subsection{Interpreting the leading components}
+
+PC1 is primarily a size-and-connectivity contrast. Traffic and connectivity
+load strongly in one direction (loadings $-0.929$ and $-0.947$ in the plotted
+orientation), while route concentration loads strongly in the opposite
+direction ($+0.926$). Thus, airports at the low-score end of PC1 tend to have
+more traffic, more direct connections, and less concentrated route
+distributions; airports at the high-score end tend to be smaller and more
+route-concentrated. The arbitrary sign could be reversed without changing
+this interpretation.
+
+PC2 is more closely associated with arrival-delay characteristics. Its
+largest loadings are delay variability ($\texttt{SD\_ArrDelay}=+0.830$) and
+mean arrival delay ($\texttt{Avg\_ArrDelay}=+0.622$); mean predicted route
+duration also contributes
+($\texttt{Mean\_Predicted\_Route\_CRS}=+0.488$), alongside carrier diversity
+($+0.396$). In this orientation, high PC2 scores tend to co-occur with higher
+average and more variable delays, as well as longer predicted route
+durations. This is not a pure reliability axis: scheduled duration and
+carrier diversity also contribute. The loading plot in
+Figure~\ref{fig:pca-loadings} shows that the size/connectivity pattern is
+largely distinct from this operational pattern, although the dimensions are
+not completely independent.
+
+Airport scores illustrate these contrasts. DFW in 2022 and ATL in 2017 are
+among the lowest on PC1, while SJU and HNL in 2022 and PBI in 2017 are among
+the highest. HNL and SFO in 2017 have the highest PC2 scores, whereas HOU,
+DAL, and OAK in 2022 have the lowest. Figure~\ref{fig:pca-scores-movement} shows the
+2017-to-2022 movement of every airport in this common pooled coordinate
+system. The score scatterplot is omitted here to avoid duplicating the
+movement visualization.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.58\textwidth]{plots/pca_loadings.png}
+\caption{Pooled PCA loading vectors for the seven features on PC1 and PC2.
+Vectors pointing in similar directions indicate features that vary together
+in this two-component projection.}
+\label{fig:pca-loadings}
+\end{figure}
+
+\subsection{Airport movements and broad changes}
+
+The movement plot (Figure~\ref{fig:pca-scores-movement}) draws an arrow from
+each airport's 2017 score to its 2022 score. The directions are heterogeneous:
+22 airports move down on both plotted components, 17 move down on PC1 and up
+on PC2, nine move up on PC1 and down on PC2, and two move up on both. The
+average score change is $-0.555$ on PC1 and $-0.743$ on PC2. These averages
+summarize the direction of movement in PCA space, not a common change for
+every airport.
+
+\begin{center}
+\includegraphics[width=0.58\textwidth,height=0.38\textheight,keepaspectratio]{plots/pca_movement.png}
+\captionof{figure}{Airport score movements from 2017 (circles) to 2022 (squares) in the
+shared pooled PCA coordinate system. Labels identify the largest movements.}
+\label{fig:pca-scores-movement}
+\end{center}
+
+Several of the largest movements align with changes in the plotted feature
+profiles. SFO, HNL, and OAK move strongly downward on PC2; each has a
+substantial decrease in both mean arrival delay and its standard deviation
+between the two samples. CLT moves strongly toward the low-PC1 side,
+alongside a large increase in its number of direct connections and a lower
+route HHI. IAD also moves toward the low-PC1 side as its connectivity
+increases, while its mean predicted route duration declines. These examples
+show why the movement vectors should be read together with the loading
+directions: airports can change their network scale and operational profile
+at the same time.
+
+Across the 50 airport-level averages, log traffic rises from 8.496 to 8.606,
+connectivity rises from 55.28 to 69.78 airports, route HHI declines from
+0.046 to 0.039, and carrier entropy rises from 1.464 to 1.701. Mean arrival
+delay declines from 4.902 to $-2.446$ minutes, while mean delay standard
+deviation declines from 42.305 to 38.733 minutes. The mean predicted CRS
+duration across distinct routes declines from 173.935 to 170.429 minutes.
+These patterns are
+consistent with broader connectivity and lower observed delays in the 2022
+sample, but the comparison covers only the two supplied two-week periods and
+should not be interpreted as a causal or long-run trend.

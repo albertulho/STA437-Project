@@ -1,0 +1,44 @@
+\section{Conclusion}
+
+\subsection{Summary of Findings}
+This study examined arrival-delay explainability with a linear model and
+compared airport-level characteristics across two January sample periods
+using PCA. The regression analysis does not support using the available
+features as a sufficient linear explanation of individual arrival delays.
+The best specification, which includes airport and carrier effects,
+distance-based scheduled-duration residuals, and date effects, achieves an
+in-sample $R^2$ of 0.0685 and an RMSE of 44.90 minutes. Thus, it leaves more
+than 93\% of the observed variation unexplained. Route distance strongly
+accounts for variation in scheduled flight duration, but this relationship
+does not translate into a comparably useful explanation of arrival delays.
+These results indicate that the tested linear models do not work well for
+explaining individual delays with the available data; they are not evidence
+that linear models with richer inputs or different evaluation designs could
+never be useful.
+
+The pooled PCA offers a separate, descriptive view of changes across the 50
+airports. Its first three components capture 77.54\% of the variation in the
+seven standardized airport-level features, and the shared fit makes each
+airport's 2017 and 2022 scores directly comparable. On average, airports in
+the 2022 sample have higher traffic and connectivity, lower route
+concentration, greater carrier diversity, and lower mean arrival delays and
+delay variability than in 2017. The score movements are heterogeneous,
+however, and the averages do not describe every airport's change. PCA
+therefore helps summarize how airport profiles differ between the two
+periods; it does not explain the causes of those differences or establish
+that they are persistent trends.
+
+\subsection{Limitations and Future Work}
+The regression is based on a short 2017 window and reports in-sample fit, not
+performance on held-out flights or dates. The dataset also omits factors
+likely to matter for delays, including weather, congestion, and airline
+operational conditions. Future work could add such information, extend the
+analysis to longer periods, and evaluate model performance on later or
+otherwise held-out dates.
+
+The PCA comparison is likewise restricted to two two-week snapshots. The
+observed differences may reflect conditions specific to those dates rather
+than lasting changes in airport operations, and they cannot be attributed to
+any single cause from these data alone. Additional years and consistent
+airport-level measures would help establish whether the patterns persist and
+how individual airports' profiles evolve over time.
